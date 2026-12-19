@@ -22,6 +22,10 @@ datasources:
       tracesToLogsV2:
         customQuery: true
         datasourceUid: loki
+        spanStartTimeShift: "-5m"
+        spanEndTimeShift: "5m"
+        filterByTraceID: false
+        filterBySpanID: false
         query: '{$${__tags}} | trace_id = "$${__trace.traceId}"'
         tags:
           - key: service.name
@@ -48,3 +52,9 @@ datasources:
           url: "$${__value.raw}"
           datasourceUid: tempo
           urlDisplayLabel: "Trace: $${__value.raw}"
+        - name: trace_id_json
+          matcherType: regex
+          matcherRegex: '"trace_id":\s*"([0-9a-fA-F]{32})"'
+          url: "$${__value.raw}"
+          datasourceUid: tempo
+          urlDisplayLabel: "Trace (JSON): $${__value.raw}"

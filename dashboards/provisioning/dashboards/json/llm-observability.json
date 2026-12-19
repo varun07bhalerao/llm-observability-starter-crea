@@ -1,0 +1,648 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "panels": [],
+      "title": "Executive Overview",
+      "type": "row"
+    },
+    {
+      "id": 1,
+      "title": "Req Rate",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 3, "x": 0, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(llm_obs_requests_total[2m])) or vector(0)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 2,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "blue", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 2,
+      "title": "Error Rate",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 3, "x": 3, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * ((sum(rate(llm_obs_errors_total[2m])) or vector(0)) / clamp_min(sum(rate(llm_obs_requests_total[2m])), 1e-9))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 5 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 3,
+      "title": "Silent 200 %",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 3, "x": 6, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * ((sum(rate(llm_obs_silent_failure_total[2m])) or vector(0)) / clamp_min(sum(rate(llm_obs_requests_total[2m])), 1e-9))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 5 },
+              { "color": "red", "value": 10 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 4,
+      "title": "Cost (USD / INR)",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 7, "x": 9, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum(llm_obs_cost_usd_total) or vector(0)", "legendFormat": "USD", "instant": true },
+        { "refId": "B", "expr": "sum(llm_obs_cost_inr_total) or vector(0)", "legendFormat": "INR", "instant": true }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 4,
+          "color": { "mode": "fixed", "fixedColor": "text" }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "USD" }, "properties": [{ "id": "unit", "value": "currencyUSD" }] },
+          { "matcher": { "id": "byName", "options": "INR" }, "properties": [{ "id": "unit", "value": "currencyINR" }, { "id": "decimals", "value": 2 }] }
+        ]
+      },
+      "options": { "colorMode": "value", "graphMode": "none", "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 5,
+      "title": "Active Alerts",
+      "type": "alertlist",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 1 },
+      "options": {
+        "alertInstanceLabelFilter": "{service=\"customer-support-demo\"}",
+        "alertName": "",
+        "dashboardAlerts": false,
+        "folder": { "title": "LLM Observability" },
+        "groupBy": [],
+        "groupMode": "default",
+        "maxItems": 10,
+        "showInstances": false,
+        "sortOrder": 1,
+        "stateFilter": { "firing": true, "pending": true, "noData": false, "normal": true, "error": true },
+        "viewMode": "list"
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 6 },
+      "id": 200,
+      "panels": [],
+      "title": "Latency & TTFT",
+      "type": "row"
+    },
+    {
+      "id": 6,
+      "title": "End-to-End Latency (p50 / p95 / p99, Exemplars ON)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(llm_obs_request_duration_seconds_bucket[2m])))",
+          "legendFormat": "p50",
+          "exemplar": true
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(llm_obs_request_duration_seconds_bucket[2m])))",
+          "legendFormat": "p95",
+          "exemplar": true
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(llm_obs_request_duration_seconds_bucket[2m])))",
+          "legendFormat": "p99",
+          "exemplar": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "decimals": 2,
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 10, "showPoints": "auto", "spanNulls": true, "axisSoftMin": 0 }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Time to First Token — TTFT (p50 / p95, Exemplars ON)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le, prompt_version) (rate(llm_obs_ttft_seconds_bucket[2m])))",
+          "legendFormat": "p50 ({{prompt_version}})",
+          "exemplar": true
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le, prompt_version) (rate(llm_obs_ttft_seconds_bucket[2m])))",
+          "legendFormat": "p95 ({{prompt_version}})",
+          "exemplar": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "decimals": 2,
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "fillOpacity": 10, "showPoints": "auto", "spanNulls": true, "axisSoftMin": 0 }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 15 },
+      "id": 300,
+      "panels": [],
+      "title": "RAG Quality & Agent Loops",
+      "type": "row"
+    },
+    {
+      "id": 8,
+      "title": "Silent Failures by Reason",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (reason) (rate(llm_obs_silent_failure_total[2m]))",
+          "legendFormat": "{{reason}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": { "drawStyle": "bars", "fillOpacity": 70, "stacking": { "mode": "normal" } }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "Avg Retrieval Doc Count & Quality Score",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(llm_obs_retrieval_doc_count_sum[2m])) / clamp_min(sum(rate(llm_obs_retrieval_doc_count_count[2m])), 1e-9)",
+          "legendFormat": "Avg doc count"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(llm_obs_retrieval_quality_score_sum[2m])) / clamp_min(sum(rate(llm_obs_retrieval_quality_score_count[2m])), 1e-9)",
+          "legendFormat": "Avg quality score"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 3,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 8 }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "MCP Tool Calls & Retries / Request",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (tool) (rate(llm_obs_mcp_tool_calls_total[2m]))",
+          "legendFormat": "calls: {{tool}}"
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(rate(llm_obs_mcp_retries_total[2m])) or vector(0)) / clamp_min(sum(rate(llm_obs_requests_total{route=\"/agent\"}[2m])), 1e-9)",
+          "legendFormat": "retries / agent req"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 8 }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 24 },
+      "id": 400,
+      "panels": [],
+      "title": "Cost & v1 vs v2 Regression",
+      "type": "row"
+    },
+    {
+      "id": 11,
+      "title": "Input vs Output Tokens (tok/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 25 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (direction) (rate(llm_obs_tokens_total[2m]))",
+          "legendFormat": "{{direction}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 15, "stacking": { "mode": "normal" } }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "title": "Cost by Model (USD & INR)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 25 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (model) (llm_obs_cost_usd_total)",
+          "legendFormat": "USD ({{model}})"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (model) (llm_obs_cost_inr_total)",
+          "legendFormat": "INR ({{model}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 4,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 8 }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "title": "v1 vs v2 Side-by-Side (Cost/Req USD & Silent Failure Share)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 25 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (prompt_version) (rate(llm_obs_cost_usd_total[5m])) / clamp_min(sum by (prompt_version) (rate(llm_obs_requests_total[5m])), 1e-9)",
+          "legendFormat": "USD/req ({{prompt_version}})"
+        },
+        {
+          "refId": "B",
+          "expr": "(sum by (prompt_version) (rate(llm_obs_silent_failure_total[5m])) or vector(0)) / clamp_min(sum by (prompt_version) (rate(llm_obs_requests_total[5m])), 1e-9)",
+          "legendFormat": "silent share ({{prompt_version}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 5,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 8 }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 33 },
+      "id": 500,
+      "panels": [],
+      "title": "Tail Sampling Savings",
+      "type": "row"
+    },
+    {
+      "id": 14,
+      "title": "Spans Accepted vs Exported (spans/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 16, "x": 0, "y": 34 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(otelcol_receiver_accepted_spans_total[2m]))",
+          "legendFormat": "Accepted (receiver)"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(otelcol_exporter_sent_spans_total[2m]))",
+          "legendFormat": "Exported (post tail_sampling)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 12 }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "title": "Drop / Savings Ratio (%)",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 34 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - (sum(otelcol_exporter_sent_spans_total) / clamp_min(sum(otelcol_receiver_accepted_spans_total), 1)))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "orange", "value": null },
+              { "color": "green", "value": 40 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 42 },
+      "id": 700,
+      "panels": [],
+      "title": "Answer Trust & Replay (AETHER AI)",
+      "type": "row"
+    },
+    {
+      "id": 18,
+      "title": "Average Answer Trust Score",
+      "description": "Red <50 · Amber 50–79 · Green 80–100",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 43 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(llm_obs_trust_score_sum[5m])) / clamp_min(sum(rate(llm_obs_trust_score_count[5m])), 1e-9)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "green", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 19,
+      "title": "Trust Score & Replay Passes (Exemplars ON)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 18, "x": 6, "y": 43 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le, route, prompt_version) (rate(llm_obs_trust_score_bucket[2m])))",
+          "legendFormat": "p50 trust ({{route}}, {{prompt_version}})",
+          "exemplar": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (route, prompt_version) (increase(llm_obs_replay_pass_total[5m]))",
+          "legendFormat": "replay passes ({{route}}, {{prompt_version}})",
+          "exemplar": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "axisPlacement": "left",
+            "axisLabel": "Trust Score"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": "replay passes.*" },
+            "properties": [
+              { "id": "custom.drawStyle", "value": "bars" },
+              { "id": "custom.fillOpacity", "value": 65 },
+              { "id": "custom.barWidthFactor", "value": 0.6 },
+              { "id": "custom.showPoints", "value": "always" },
+              { "id": "custom.pointSize", "value": 6 },
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "custom.axisLabel", "value": "Replay Passes" },
+              { "id": "decimals", "value": 0 },
+              { "id": "min", "value": 0 },
+              { "id": "max", "value": null }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 51 },
+      "id": 600,
+      "panels": [],
+      "title": "Live Triage",
+      "type": "row"
+    },
+    {
+      "id": 16,
+      "title": "Tempo Recent Traces",
+      "type": "table",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 52 },
+      "datasource": { "type": "tempo", "uid": "tempo" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"customer-support-demo\"}",
+          "limit": 20,
+          "tableType": "traces"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Service": true,
+              "serviceName": true,
+              "Service Name": true
+            },
+            "renameByName": {
+              "Name": "Operation",
+              "Root Trace Name": "Operation"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Trace ID" }, "properties": [{ "id": "custom.width", "value": 150 }] },
+          { "matcher": { "id": "byName", "options": "Start time" }, "properties": [{ "id": "custom.width", "value": 155 }] },
+          { "matcher": { "id": "byName", "options": "Operation" }, "properties": [{ "id": "custom.width", "value": 185 }] },
+          { "matcher": { "id": "byName", "options": "Duration" }, "properties": [{ "id": "custom.width", "value": 95 }] }
+        ]
+      },
+      "options": { "showHeader": true, "cellHeight": "sm" }
+    },
+    {
+      "id": 17,
+      "title": "Loki Structured Logs (trace_id links to Tempo)",
+      "type": "logs",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 52 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service_name=\"customer-support-demo\"} | json | line_format \"{{.event}} | {{.route}} | {{.status_code}} | trust={{.trust_score}} | trace_id={{.trace_id}} | {{.message}}\"",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      }
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "style": "light",
+  "tags": ["llm-obs", "track-4", "customer-support-demo"],
+  "templating": { "list": [] },
+  "time": { "from": "now-15m", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "LLM Observability — Track 4 Overview",
+  "uid": "llm-obs-overview",
+  "version": 1
+}

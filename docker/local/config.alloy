@@ -1,0 +1,187 @@
+otelcol.receiver.otlp "default" {
+	grpc { }
+
+	http {
+		cors {
+			allowed_origins = ["http://*"]
+		}
+		write_timeout       = "0s"
+		read_header_timeout = "0s"
+	}
+
+	output {
+		metrics = [otelcol.processor.batch.default.input]
+		logs    = [otelcol.processor.transform.default_redact_pii.input]
+		traces  = [otelcol.processor.transform.default_redact_pii.input]
+	}
+}
+
+otelcol.processor.batch "default" {
+	send_batch_size     = 8192
+	send_batch_max_size = 0
+
+	output {
+		metrics = [otelcol.exporter.otlphttp.default_metrics.input]
+		logs    = [otelcol.exporter.otlphttp.default_logs.input]
+		traces  = [otelcol.exporter.otlphttp.default_traces.input]
+	}
+}
+
+otelcol.processor.transform "default_redact_pii" {
+	trace_statements {
+		context    = "span"
+		statements = ["replace_pattern(attributes[\"llm_obs.prompt\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"llm_obs.prompt\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"llm_obs.prompt\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"llm_obs.prompt\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"llm_obs.completion\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"llm_obs.completion\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"llm_obs.completion\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"llm_obs.completion\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"llm_obs.retrieved_context\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"llm_obs.retrieved_context\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"llm_obs.retrieved_context\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"llm_obs.retrieved_context\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"retrieval.question\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"retrieval.question\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"retrieval.question\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"retrieval.question\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"tool.input\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"tool.input\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"tool.input\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"tool.input\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"tool.output\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"tool.output\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"tool.output\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"tool.output\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"customer.email\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"customer.contact\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"customer.contact\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"customer.contact\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"customer.contact\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")"]
+	}
+
+	trace_statements {
+		context    = "spanevent"
+		statements = ["replace_pattern(attributes[\"request.question\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"request.question\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"request.question\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"request.question\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"query\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"query\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"query\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"query\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"tool.input\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"tool.input\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"tool.input\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"tool.input\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"customer.contact\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"customer.contact\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"customer.contact\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"customer.contact\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")"]
+	}
+
+	log_statements {
+		context    = "log"
+		statements = ["replace_pattern(body, \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\") where IsString(body)", "replace_pattern(body, \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\") where IsString(body)", "replace_pattern(body, \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\") where IsString(body)", "replace_pattern(body, \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\") where IsString(body)", "replace_pattern(attributes[\"message\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"message\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"message\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"message\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"email\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"customer_email\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"phone\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"pan\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"issue\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"issue\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"issue\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"issue\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"answer\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"answer\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"answer\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"answer\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"tool_input\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"tool_input\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"tool_input\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"tool_input\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")", "replace_pattern(attributes[\"tool_output\"], \"\\\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}\\\\b\", \"[REDACTED_EMAIL]\")", "replace_pattern(attributes[\"tool_output\"], \"\\\\b[A-Z]{5}[0-9]{4}[A-Z]\\\\b\", \"[REDACTED_PAN]\")", "replace_pattern(attributes[\"tool_output\"], \"\\\\b(?:\\\\d{4}[\\\\s-]\\\\d{4}[\\\\s-]\\\\d{4}|\\\\d{12})\\\\b\", \"[REDACTED_AADHAAR]\")", "replace_pattern(attributes[\"tool_output\"], \"(?:\\\\+91[\\\\s-]?)?\\\\b[6-9]\\\\d{9}\\\\b\", \"[REDACTED_PHONE]\")"]
+	}
+
+	output {
+		logs   = [otelcol.processor.batch.default.input]
+		traces = [otelcol.connector.spanmetrics.default.input, otelcol.processor.tail_sampling.default.input]
+	}
+}
+
+otelcol.connector.spanmetrics "default" {
+	aggregation_temporality = "CUMULATIVE"
+	metrics_flush_interval  = "5s"
+
+	histogram {
+		explicit {
+			buckets = ["10ms", "25ms", "50ms", "100ms", "200ms", "350ms", "500ms", "1s", "2s", "3s", "5s"]
+		}
+	}
+
+	dimension {
+		name = "http.route"
+	}
+
+	dimension {
+		name = "http.response.status_code"
+	}
+
+	dimension {
+		name = "prompt.version"
+	}
+
+	output {
+		metrics = [otelcol.processor.batch.default.input]
+	}
+}
+
+otelcol.processor.tail_sampling "default" {
+	decision_wait               = "4s"
+	num_traces                  = 10000
+	expected_new_traces_per_sec = 50
+
+	policy {
+		name = "keep-errors"
+		type = "status_code"
+
+		status_code {
+			status_codes = ["ERROR"]
+		}
+	}
+
+	policy {
+		name = "keep-slow"
+		type = "latency"
+
+		latency {
+			threshold_ms = 1000
+		}
+	}
+
+	policy {
+		name = "keep-high-cost"
+		type = "numeric_attribute"
+
+		numeric_attribute {
+			key       = "llm_obs.cost_micro_usd"
+			min_value = 700
+			max_value = 1000000000
+		}
+	}
+
+	policy {
+		name = "keep-low-quality"
+		type = "boolean_attribute"
+
+		boolean_attribute {
+			key   = "retrieval.is_poor"
+			value = true
+		}
+	}
+
+	policy {
+		name = "keep-silent-failure"
+		type = "boolean_attribute"
+
+		boolean_attribute {
+			key   = "llm_obs.silent_failure"
+			value = true
+		}
+	}
+
+	policy {
+		name = "keep-many-spans-retry-loop"
+		type = "span_count"
+
+		span_count {
+			min_spans = 16
+		}
+	}
+
+	policy {
+		name = "sample-healthy-10pct"
+		type = "probabilistic"
+
+		probabilistic {
+			sampling_percentage = 10
+		}
+	}
+
+	output {
+		traces = [otelcol.processor.batch.default.input]
+	}
+}
+
+otelcol.exporter.otlphttp "default_metrics" {
+	client {
+		endpoint = "http://prometheus:9090/api/v1/otlp"
+
+		tls {
+			insecure = true
+		}
+		http2_ping_timeout = "0s"
+	}
+}
+
+otelcol.exporter.otlphttp "default_logs" {
+	client {
+		endpoint = "http://loki:3100/otlp"
+
+		tls {
+			insecure = true
+		}
+		http2_ping_timeout = "0s"
+	}
+}
+
+otelcol.exporter.otlphttp "default_traces" {
+	client {
+		endpoint = "http://tempo:4318"
+
+		tls {
+			insecure = true
+		}
+		http2_ping_timeout = "0s"
+	}
+}

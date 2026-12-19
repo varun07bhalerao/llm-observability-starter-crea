@@ -1,0 +1,317 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: llm_obs_alerts
+    folder: LLM Observability
+    interval: 10s
+    rules:
+      - uid: llm_obs_silent_200
+        title: Silent HTTP 200 Failure Rate High
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: (sum(rate(llm_obs_silent_failure_total[2m])) / sum(rate(llm_obs_requests_total[2m]))) and sum(rate(llm_obs_requests_total[2m])) > 0.05
+              instant: true
+              range: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              type: reduce
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: B
+              type: threshold
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.1
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    type: last
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        annotations:
+          summary: "Silent HTTP 200 failures exceeded 10% of requests"
+          description: "Ratio of silent_failure_total (empty_answer, v2_regression, ungrounded_retrieval) to requests_total is {{ printf \"%.2f\" $values.B.Value }} (threshold > 0.10 over 2m, min traffic guard > 0.05 req/s)."
+          tempo_url: "http://localhost:13000/explore?schemaVersion=1&panes=%7B%22t1%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22%7Bresource.service.name%3D%5C%22customer-support-demo%5C%22%20%26%26%20span.llm_obs.silent_failure%3Dtrue%7D%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-15m%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+          loki_url: "http://localhost:13000/explore?schemaVersion=1&panes=%7B%22l1%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%20%7C%20event%3D%5C%22silent_failure.flagged%5C%22%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-15m%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+          runbook: "Check silent_failure.flagged logs in Loki and llm_obs.silent_failure traces in Tempo; disable silent_bad or v2_regression chaos profile via POST /admin/chaos."
+        labels:
+          severity: critical
+          service: customer-support-demo
+          signal: silent_failure
+
+      - uid: llm_obs_poor_retrieval
+        title: Poor Retrieval Quality Share High
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: (sum(rate(llm_obs_retrieval_quality_score_count{outcome=~"empty|poor"}[2m])) / sum(rate(llm_obs_retrieval_quality_score_count[2m]))) and sum(rate(llm_obs_retrieval_quality_score_count[2m])) > 0.05
+              instant: true
+              range: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              type: reduce
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: B
+              type: threshold
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.25
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    type: last
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        annotations:
+          summary: "Empty or low-quality retrievals (score < 0.20) exceeded 25%"
+          description: "Share of retrievals with outcome empty|poor is {{ printf \"%.2f\" $values.B.Value }} (threshold > 0.25 over 2m, POOR_RETRIEVAL_THRESHOLD=0.20, min traffic guard > 0.05 req/s)."
+          tempo_url: "http://localhost:13000/explore?schemaVersion=1&panes=%7B%22t1%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22%7Bresource.service.name%3D%5C%22customer-support-demo%5C%22%20%26%26%20span.retrieval.is_poor%3Dtrue%7D%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-15m%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+          loki_url: "http://localhost:13000/explore?schemaVersion=1&panes=%7B%22l1%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%20%7C%20event%3D~%5C%22retrieval%5C%5C.%28empty%7Cpoor%29%5C%22%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-15m%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+          runbook: "Inspect rag.retrieve spans in Tempo for irrelevant-document or doc_count=0 and verify knowledge-base indexing or disable poor_retrieval chaos."
+        labels:
+          severity: warning
+          service: customer-support-demo
+          signal: retrieval_quality
+
+      - uid: llm_obs_mcp_retry_loop
+        title: MCP Retry Loop Detected
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: (sum(rate(llm_obs_mcp_retries_total[2m])) / sum(rate(llm_obs_requests_total{route="/agent"}[2m]))) and sum(rate(llm_obs_requests_total{route="/agent"}[2m])) > 0.03
+              instant: true
+              range: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              type: reduce
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: B
+              type: threshold
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.5
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    type: last
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        annotations:
+          summary: "MCP retries per /agent request exceeded 0.5"
+          description: "Average MCP retries per /agent request is {{ printf \"%.2f\" $values.B.Value }} (threshold > 0.5 over 2m, min /agent rate guard > 0.03 req/s)."
+          tempo_url: "http://localhost:13000/explore?schemaVersion=1&panes=%7B%22t1%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22%7Bresource.service.name%3D%5C%22customer-support-demo%5C%22%20%26%26%20span.mcp.retry_count%3E1%7D%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-15m%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+          loki_url: "http://localhost:13000/explore?schemaVersion=1&panes=%7B%22l1%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%20%7C%20event%3D%5C%22mcp.retry_attempt%5C%22%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-15m%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+          runbook: "Open multi-span /agent traces in Tempo to identify the looping MCP tool and check mcp.retry_attempt logs; reset mcp_retry_loop chaos."
+        labels:
+          severity: critical
+          service: customer-support-demo
+          signal: mcp_retries
+
+      - uid: llm_obs_v2_regression
+        title: Prompt v2 Cost Regression vs v1
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: ((sum(rate(llm_obs_cost_usd_total{prompt_version="v2"}[5m])) / sum(rate(llm_obs_requests_total{prompt_version="v2"}[5m]))) / (sum(rate(llm_obs_cost_usd_total{prompt_version="v1"}[5m])) / sum(rate(llm_obs_requests_total{prompt_version="v1"}[5m])))) and sum(rate(llm_obs_requests_total{prompt_version="v2"}[5m])) > 0.01 and sum(rate(llm_obs_requests_total{prompt_version="v1"}[5m])) > 0.01
+              instant: true
+              range: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              type: reduce
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: B
+              type: threshold
+              conditions:
+                - evaluator:
+                    params:
+                      - 1.8
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    type: last
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        annotations:
+          summary: "Prompt v2 cost per request is >1.8x v1 baseline"
+          description: "v2/v1 USD cost-per-request ratio is {{ printf \"%.2f\" $values.B.Value }}x (threshold > 1.8x over 5m, min traffic guard > 0.01 req/s each on v1 and v2)."
+          tempo_url: "http://localhost:13000/explore?schemaVersion=1&panes=%7B%22t1%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22%7Bresource.service.name%3D%5C%22customer-support-demo%5C%22%20%26%26%20span.prompt.version%3D%5C%22v2%5C%22%7D%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-15m%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+          loki_url: "http://localhost:13000/explore?schemaVersion=1&panes=%7B%22l1%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%20%7C%20prompt_version%3D%5C%22v2%5C%22%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-15m%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+          runbook: "Compare v1 vs v2 token/TTFT/cost panels and roll back prompt_version from v2 to v1 (or disable v2_regression chaos)."
+        labels:
+          severity: warning
+          service: customer-support-demo
+          signal: prompt_regression
+
+      - uid: llm_obs_hard_failures
+        title: Hard Failures or High p95 Latency
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: ((((sum(rate(llm_obs_errors_total[2m])) or (0 * sum(rate(llm_obs_requests_total[2m])))) / sum(rate(llm_obs_requests_total[2m]))) > bool 0.05) + (histogram_quantile(0.95, sum by (le) (rate(llm_obs_request_duration_seconds_bucket[2m]))) > bool 1.0)) and sum(rate(llm_obs_requests_total[2m])) > 0.05
+              instant: true
+              range: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              type: reduce
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              expression: B
+              type: threshold
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    type: last
+                  type: query
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        annotations:
+          summary: "HTTP 429/5xx error rate (>5%) or p95 latency (>1.0s) breached"
+          description: "Breached hard-SLO condition count is {{ printf \"%.0f\" $values.B.Value }} (1=error rate > 5% OR p95 > 1.0s, 2=both; min traffic guard > 0.05 req/s over 2m)."
+          tempo_url: "http://localhost:13000/explore?schemaVersion=1&panes=%7B%22t1%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22%7Bresource.service.name%3D%5C%22customer-support-demo%5C%22%20%26%26%20%28status%3Derror%20%7C%7C%20duration%3E1s%29%7D%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-15m%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+          loki_url: "http://localhost:13000/explore?schemaVersion=1&panes=%7B%22l1%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%20%7C%20event%3D%5C%22http.rate_limit%5C%22%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-15m%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+          runbook: "Check http.rate_limit logs in Loki and slow/error traces in Tempo; verify rate_limit or slow_rag chaos is disabled and check downstream LLM/MCP health."
+        labels:
+          severity: critical
+          service: customer-support-demo
+          signal: hard_failure

@@ -6,6 +6,11 @@ Update this table as providers change their pricing.
 
 from __future__ import annotations
 
+import os
+
+# Fixed USD -> INR conversion rate (override via USD_TO_INR env var).
+USD_TO_INR: float = float(os.getenv("USD_TO_INR", "84.0"))
+
 # {model_id: {input: $/1M, output: $/1M}}
 _PRICING: dict[str, dict[str, float]] = {
     # OpenAI
@@ -60,6 +65,24 @@ def compute_cost(model: str, input_tokens: int, output_tokens: int) -> float | N
         + output_tokens * pricing["output"]
     ) / 1_000_000
 
+
+
+def usd_to_inr(cost_usd: float, rate: float | None = None) -> float:
+    """Convert a USD cost amount to INR using the configured fixed exchange rate."""
+    return cost_usd * (USD_TO_INR if rate is None else rate)
+
+
+def compute_cost_inr(
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    rate: float | None = None,
+) -> float | None:
+    """Return cost in INR, or None if the model is not in the pricing table."""
+    cost_usd = compute_cost(model, input_tokens, output_tokens)
+    if cost_usd is None:
+        return None
+    return usd_to_inr(cost_usd, rate=rate)
 
 
 def known_models() -> list[str]:

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "refund-policy",
+    "title": "Refund Policy & Return Window",
+    "content": "Customers can request a refund within 30 days of purchase for eligible orders and subscription charges. Refund requests must include the order ID and reason for return. Approved refunds are credited back to the original payment method within 5-7 business days after approval, or instantly to the store wallet upon request."
+  },
+  {
+    "id": "upi-reversal-timeline",
+    "title": "UPI & Payment Failure Reversal Timeline",
+    "content": "When a UPI transaction fails or times out after money is debited from a bank account via GPay, PhonePe, Paytm, or BHIM, the bank typically auto-reverses the amount within T+1 to T+3 business days. Duplicate UPI charges and failed NEFT or IMPS payments are prioritized automatically. Keep the 12-character UTR reference number ready if a reversal exceeds 5 business days."
+  },
+  {
+    "id": "billing-sla",
+    "title": "Billing Cycles & Support SLA",
+    "content": "Billing queries receive an initial response within 24 business hours. Monthly subscriptions renew on the original signup date, and annual billing cycles generate a single invoice every 12 months. Duplicate charges, wrong invoice amounts, and failed auto-debit payments are treated as high-priority billing incidents with a 4-hour escalation SLA."
+  },
+  {
+    "id": "gst-invoices",
+    "title": "GST Invoices & Tax Billing",
+    "content": "Indian business customers can download GST-compliant tax invoices from the Billing portal immediately after payment settlement. Add or update your GSTIN and registered billing address before the monthly billing cycle closes so the updated tax details appear on future invoices. Revised invoices for prior months require a billing support request."
+  },
+  {
+    "id": "pricing-tiers",
+    "title": "Pricing Tiers & Plan Features",
+    "content": "Basic costs $19 per month (INR 1,599) and includes 1 user seat with email support. Pro costs $49 per month (INR 4,099) and includes 5 user seats, priority chat support, and analytics exports. Enterprise pricing is custom and includes SSO, dedicated account support, custom SLA, and annual invoicing."
+  },
+  {
+    "id": "subscription-cancellation",
+    "title": "Subscription Cancellation & Downgrade Rules",
+    "content": "You can cancel or downgrade your subscription anytime from Account Settings under Billing before the next renewal date. Cancellations stop future recurring billing immediately while keeping Pro or Basic access active until the end of the current paid billing cycle. Annual plans canceled mid-term remain active until expiry unless eligible under the 30-day refund window."
+  },
+  {
+    "id": "order-tracking",
+    "title": "Order Tracking & Delivery SLA",
+    "content": "Once an order is dispatched, tracking updates appear within 6 hours using your order ID or courier AWB number. Standard metro delivery across Mumbai, Bengaluru, Delhi NCR, Hyderabad, and Pune takes 2-4 business days; non-metro pin codes take 4-7 business days. Delayed shipments past the promised delivery window qualify for priority courier investigation."
+  },
+  {
+    "id": "partial-refunds-wallet",
+    "title": "Partial Refunds, Promo Codes & Store Wallet Credits",
+    "content": "For multi-item orders where only part of the shipment is returned, partial refunds are calculated net of applied coupon or festival discounts. Store wallet credits issued for returned orders do not expire and can be applied during checkout. Promo codes redeemed on canceled orders are automatically restored within 24 hours when still valid."
+  },
+  {
+    "id": "chargeback-disputes",
+    "title": "Card Chargebacks & Duplicate Charge Resolution",
+    "content": "If a credit card or debit card shows a duplicate charge or unrecognized renewal fee, contact support before filing a bank chargeback so our billing team can issue a direct reversal within 48 hours. Active card disputes pause automatic resolution while evidence and payment gateway logs are exchanged with the issuing bank over 7-14 business days."
+  },
+  {
+    "id": "ticket-escalation",
+    "title": "Ticket Escalation Matrix",
+    "content": "Customers can request ticket escalation when an issue remains unresolved after the initial 24-hour support response. Severity 1 critical account access lockouts and active payment failures are marked urgent and routed to Tier 2 engineering within 1 hour. Unresolved Severity 1 incidents may be escalated further to the Duty Support Manager."
+  },
+  {
+    "id": "account-access-security",
+    "title": "Account Access, OTP & KYC Verification",
+    "content": "Login OTP codes expire after 10 minutes and can be resent up to 3 times per hour. If you lose access to your registered email or phone number, submit an account recovery request with your order ID. Never share full PAN, Aadhaar, card CVV, or bank PIN details in open support chats; masked verification links are sent separately when KYC review is legally required."
+  },
+  {
+    "id": "international-billing",
+    "title": "International Cards, Forex & Wire Transfers",
+    "content": "Global customers can pay using Visa, Mastercard, American Express, or SWIFT wire transfers for annual Enterprise contracts. International card charges settle in USD, and issuing banks may apply forex markup fees. Wire transfer invoices allow Net-30 payment terms and unlock account provisioning once remittance confirmation is verified by finance."
+  }
+]

@@ -3,21 +3,36 @@
 
 import argparse
 import asyncio
+import json
+import os
 import random
 import uuid
+from pathlib import Path
 
 import httpx
 
-BASE_URL = "http://127.0.0.1:8000"
+BASE_URL = os.getenv("DEMO_BASE_URL", "http://127.0.0.1:8000")
+DEMO_DATA_DIR = Path(
+    os.getenv("DEMO_DATA_DIR", str(Path(__file__).resolve().parent.parent / "data"))
+)
 
-QUESTIONS = [
-    "Can I get a refund for my recent purchase?",
-    "How long does a billing issue take to resolve?",
-    "What is included in the Pro pricing plan?",
-    "I need help escalating my support ticket.",
-    "Why was I charged twice this month?",
-    "Can you explain your refund policy?",
-]
+
+def _load_questions() -> list[str]:
+    queries_path = DEMO_DATA_DIR / "support_queries.json"
+    if queries_path.is_file():
+        with queries_path.open("r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(data, list) and data:
+            return [str(q) for q in data]
+    return [
+        "Can I get a refund for my recent purchase?",
+        "How long does a billing issue take to resolve?",
+        "What is included in the Pro pricing plan?",
+        "I need help escalating my support ticket.",
+    ]
+
+
+QUESTIONS = _load_questions()
 
 CHAOS_PROFILES = [
     "slow_rag",
@@ -51,11 +66,12 @@ async def send_request(
     client: httpx.AsyncClient,
     endpoint: str,
     chaos_profile: str | None = None,
+    question: str | None = None,
 ) -> None:
     customer = random.choice(FAKE_CUSTOMERS)
 
     payload = {
-        "question": random.choice(QUESTIONS),
+        "question": question or random.choice(QUESTIONS),
         "user_id": f"user-{uuid.uuid4().hex[:8]}",
         "session_id": f"session-{uuid.uuid4().hex[:8]}",
         "email": customer["email"],
@@ -83,8 +99,14 @@ async def send_request(
         print(f"{endpoint} | request failed: {exc}")
 
 
-async def run_traffic(total_requests: int, interval: float) -> None:
-    endpoints = ["/ask", "/rag", "/agent"]
+async def run_traffic(
+    total_requests: int,
+    interval: float,
+    chaos_rate: float = 0.05,
+    endpoints: list[str] | None = None,
+    include_pii_first: bool = False,
+) -> None:
+    target_endpoints = endpoints or ["/ask", "/rag", "/agent"]
 
     async with httpx.AsyncClient(
         base_url=BASE_URL,
@@ -93,11 +115,16 @@ async def run_traffic(total_requests: int, interval: float) -> None:
         # Reset any previously active chaos profile.
         await client.post("/admin/chaos", json={"profile": None})
 
+        # Optionally include all synthetic PII queries up front to showcase live redaction.
+        pii_queries = [
+            q for q in QUESTIONS
+            if any(tok in q for tok in ("@example", "+91", "PAN ", "2345 6789 0123", "4567-8901-2345"))
+        ] if include_pii_first else []
+
         for index in range(total_requests):
-            # 95% normal traffic, 5% chaos traffic.
             chaos_profile = (
                 random.choice(CHAOS_PROFILES)
-                if random.random() < 0.05
+                if chaos_rate > 0 and random.random() < chaos_rate
                 else None
             )
 
@@ -108,11 +135,12 @@ async def run_traffic(total_requests: int, interval: float) -> None:
             elif chaos_profile in {"rate_limit", "v2_regression"}:
                 endpoint = "/ask"
             elif chaos_profile == "silent_bad":
-                endpoint = random.choice(endpoints)
+                endpoint = random.choice(target_endpoints)
             else:
-                endpoint = random.choice(endpoints)
+                endpoint = random.choice(target_endpoints)
 
-            await send_request(client, endpoint, chaos_profile)
+            question = pii_queries[index] if index < len(pii_queries) else None
+            await send_request(client, endpoint, chaos_profile, question=question)
 
             # Reset chaos after each request to avoid contaminating
             # subsequent normal requests.
@@ -121,7 +149,7 @@ async def run_traffic(total_requests: int, interval: float) -> None:
 
             await asyncio.sleep(interval)
 
-    print(f"\nFinished generating {total_requests} requests.")
+    print(f"\nFinished generating {total_requests} requests (dataset={len(QUESTIONS)} queries).")
 
 
 def main() -> None:
@@ -130,9 +158,22 @@ def main() -> None:
     )
     parser.add_argument("--requests", type=int, default=100)
     parser.add_argument("--interval", type=float, default=0.2)
+    parser.add_argument("--no-chaos", action="store_true", help="Send healthy traffic only")
+    parser.add_argument("--endpoints", default="/ask,/rag,/agent", help="Comma-separated routes")
+    parser.add_argument("--include-pii-first", action="store_true", help="Send synthetic PII queries first")
     args = parser.parse_args()
 
-    asyncio.run(run_traffic(args.requests, args.interval))
+    endpoints = [ep.strip() for ep in args.endpoints.split(",") if ep.strip()]
+    chaos_rate = 0.0 if args.no_chaos else 0.05
+    asyncio.run(
+        run_traffic(
+            args.requests,
+            args.interval,
+            chaos_rate=chaos_rate,
+            endpoints=endpoints,
+            include_pii_first=args.include_pii_first,
+        )
+    )
 
 
 if __name__ == "__main__":

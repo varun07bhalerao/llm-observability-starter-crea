@@ -1,0 +1,87 @@
+services:
+  tempo:
+    image: grafana/tempo:latest
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./docker/local/tempo.yaml:/etc/tempo.yaml:ro
+    ports:
+      - "13200:3200"
+
+  loki:
+    image: grafana/loki:latest
+    command: ["-config.file=/etc/loki.yaml"]
+    volumes:
+      - ./docker/local/loki.yaml:/etc/loki.yaml:ro
+    ports:
+      - "13100:3100"
+
+  prometheus:
+    image: prom/prometheus:latest
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--web.enable-otlp-receiver"
+      - "--enable-feature=exemplar-storage"
+    volumes:
+      - ./docker/local/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "19090:9090"
+
+  alloy:
+    image: grafana/alloy:latest
+    command:
+      - "run"
+      - "--server.http.listen-addr=0.0.0.0:12345"
+      - "/etc/alloy/config.alloy"
+    volumes:
+      - ./docker/local/config.alloy:/etc/alloy/config.alloy:ro
+    ports:
+      - "14317:4317"
+      - "14318:4318"
+      - "12346:12345"
+    depends_on:
+      - tempo
+      - loki
+      - prometheus
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: light
+    volumes:
+      - ./docker/local/datasources.yaml:/etc/grafana/provisioning/datasources/otel-lgtm.yaml:ro
+      - ./dashboards/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+      - ./dashboards/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+    ports:
+      - "13000:3000"
+    depends_on:
+      - tempo
+      - loki
+      - prometheus
+
+  demo-app:
+    image: hackathon-grafana--app:latest
+    working_dir: /app
+    command: ["uvicorn", "demo.server:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      PYTHONPATH: /app/sdk:/app/demo
+      USE_REAL_LLM: "false"
+      LLM_MODE: mock
+      DEMO_DATA_DIR: /app/demo/data
+      LLM_OBS_SERVICE_NAME: customer-support-demo
+      OTLP_ENDPOINT: http://alloy:4317
+      MCP_BASE_URL: http://127.0.0.1:8000
+      OTEL_METRICS_EXEMPLAR_FILTER: trace_based
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      USD_TO_INR: "84.0"
+      MOCK_PRICING_MODEL: gpt-4o
+      HIGH_COST_MICRO_USD: "700"
+      POOR_RETRIEVAL_THRESHOLD: "0.20"
+    volumes:
+      - ./sdk:/app/sdk:ro
+      - ./demo:/app/demo:ro
+    ports:
+      - "18000:8000"
+    depends_on:
+      - alloy
